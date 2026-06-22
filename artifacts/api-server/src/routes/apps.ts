@@ -9,14 +9,14 @@ import {
   UpdateAppParams,
   DeleteAppParams,
 } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/requireAuth";
+import { requireStrintegEmail } from "../middlewares/strintegEmail";
 import path from "path";
 import fs from "fs";
 import { IncomingForm } from "formidable";
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(requireStrintegEmail);
 
 const CATEGORY_ORDER = [
   "general",

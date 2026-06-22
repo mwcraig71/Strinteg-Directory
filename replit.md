@@ -49,10 +49,10 @@ A sister site to strinteg.com — a dark-themed internal portal where Strinteg C
 
 ## User management (invite-only)
 
-Use the **Auth pane** in the Replit workspace toolbar to:
-- Invite users by email (they receive an invite link)
-- View and manage existing users
-- No self-registration is available from the site — only invited users can create accounts
+- **Domain restriction**: Only `@strinteg.com` email addresses are permitted. Enforced server-side on every API request — anyone who authenticates with a non-Strinteg email gets a 403.
+- **Admin**: `michael.craig@strinteg.com` is the designated admin. Override by setting `ADMIN_EMAILS` env var (comma-separated). Admin email is checked case-insensitively.
+- **Sending invites**: Admin signs in → goes to `/admin` → "Invite Users" tab → enters a `@strinteg.com` email → Clerk sends them an invite link. Recipients click the link, complete sign-up, and land in the portal.
+- **Adding more admins**: Set the `ADMIN_EMAILS` env var to a comma-separated list, e.g. `michael.craig@strinteg.com,jane.doe@strinteg.com`
 
 ## Categories
 
