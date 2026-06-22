@@ -10,6 +10,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Admin from "@/pages/Admin";
 import Landing from "@/pages/Landing";
+import { useMe } from "@/hooks/use-me";
 
 const queryClient = new QueryClient();
 
@@ -101,6 +102,16 @@ function SignInPage() {
 }
 
 function SignUpPage() {
+  // Only allow sign-up when an invite ticket is present in the URL.
+  // Without a ticket the user hasn't been invited, so redirect to sign-in.
+  const hasTicket =
+    new URLSearchParams(window.location.search).has("__clerk_ticket") ||
+    window.location.hash.includes("__clerk_ticket");
+
+  if (!hasTicket) {
+    return <Redirect to="/sign-in" />;
+  }
+
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-12">
       <SignUp
@@ -110,6 +121,43 @@ function SignUpPage() {
       />
     </div>
   );
+}
+
+/** Verifies the signed-in user has a @strinteg.com email via /api/me.
+ *  Shows a loading state, then either the children or an access-denied screen. */
+function AuthGuard({ children }: { children: React.ReactNode }) {
+  const { signOut } = useClerk();
+  const { data, error, isLoading } = useMe();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+        <div className="text-muted-foreground text-sm animate-pulse">Verifying access…</div>
+      </div>
+    );
+  }
+
+  if (error?.status === 403 || (!isLoading && !data)) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-4 text-center">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold text-foreground">Access Denied</h1>
+          <p className="text-muted-foreground max-w-sm">
+            This portal is restricted to <span className="text-[#F7BE68] font-medium">@strinteg.com</span> email
+            addresses. Your account does not have permission to access it.
+          </p>
+        </div>
+        <button
+          onClick={() => signOut({ redirectUrl: "/" })}
+          className="rounded border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+        >
+          Sign out
+        </button>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
 }
 
 function HomeRedirect() {
@@ -129,7 +177,9 @@ function AppsRoute() {
   return (
     <>
       <Show when="signed-in">
-        <Home />
+        <AuthGuard>
+          <Home />
+        </AuthGuard>
       </Show>
       <Show when="signed-out">
         <Redirect to="/" />
@@ -142,7 +192,9 @@ function AdminRoute() {
   return (
     <>
       <Show when="signed-in">
-        <Admin />
+        <AuthGuard>
+          <Admin />
+        </AuthGuard>
       </Show>
       <Show when="signed-out">
         <Redirect to="/" />
@@ -182,7 +234,6 @@ function ClerkProviderWithRoutes() {
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
       signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
       localization={{
         signIn: {
           start: {
