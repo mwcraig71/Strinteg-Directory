@@ -102,23 +102,20 @@ function SignInPage() {
 }
 
 function SignUpPage() {
-  // Only allow sign-up when an invite ticket is present in the URL.
-  // Without a ticket the user hasn't been invited, so redirect to sign-in.
-  const hasTicket =
-    new URLSearchParams(window.location.search).has("__clerk_ticket") ||
-    window.location.hash.includes("__clerk_ticket");
-
-  if (!hasTicket) {
-    return <Redirect to="/sign-in" />;
-  }
-
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-12">
-      <SignUp
-        routing="path"
-        path={`${basePath}/sign-up`}
-        signInUrl={`${basePath}/sign-in`}
-      />
+      <div className="w-full max-w-md space-y-4">
+        <div className="text-center mb-6">
+          <p className="text-sm text-muted-foreground border border-border rounded px-3 py-2 bg-card inline-block">
+            Registration is restricted to <span className="text-[#F7BE68]">@strinteg.com</span> email addresses.
+          </p>
+        </div>
+        <SignUp
+          routing="path"
+          path={`${basePath}/sign-up`}
+          signInUrl={`${basePath}/sign-in`}
+        />
+      </div>
     </div>
   );
 }
@@ -234,6 +231,7 @@ function ClerkProviderWithRoutes() {
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
       signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
       localization={{
         signIn: {
           start: {
