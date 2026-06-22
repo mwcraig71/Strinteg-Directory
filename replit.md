@@ -1,10 +1,11 @@
-# [Project name]
+# Strinteg App Portal
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A sister site to strinteg.com — a dark-themed internal portal where Strinteg Corporation organizes and shares links to all engineering applications (web apps and downloadable executables), grouped by discipline.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/app-portal run dev` — run the frontend portal
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -15,22 +16,42 @@ _Replace the heading above with the project's name, and this line with one sente
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - API: Express 5
+- Frontend: React + Vite + Tailwind CSS (dark theme, Strinteg branding)
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- File uploads: formidable (stored at `artifacts/api-server/uploads/`)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI contract (source of truth)
+- `lib/db/src/schema/apps.ts` — apps table schema
+- `artifacts/api-server/src/routes/apps.ts` — all app CRUD + file upload routes
+- `artifacts/app-portal/src/pages/Home.tsx` — public portal (grouped by category)
+- `artifacts/app-portal/src/pages/Admin.tsx` — admin panel (add/edit/delete/upload)
+- `artifacts/app-portal/src/components/layout/Navbar.tsx` — nav with Strinteg logo
+- `attached_assets/strinteg-logo.png` — Strinteg logo (used in navbar)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- File uploads stored locally at `artifacts/api-server/uploads/` and served via `/api/uploads/<filename>` — no object storage needed for internal tool
+- Multipart upload endpoint (`POST /api/apps/:id/upload`) implemented in Express with formidable, outside OpenAPI codegen (avoids File/Blob TS2308 collision)
+- Apps grouped by a fixed category order in the backend — not alphabetical
+- Admin panel has no authentication (internal tool)
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Home page (`/`)**: Browse all engineering apps grouped by 6 discipline categories. Each card shows name, description, type badge, version, and a Launch (web) or Download (executable) button
+- **Admin panel (`/admin`)**: Add, edit, delete apps. Upload executable files directly. Supports both web app URLs and file uploads for executables
+
+## Categories
+
+- General Applications
+- Bridge Inspection Applications
+- Load Rating Applications
+- Proposal Development Applications
+- Bridge Design Applications
+- General Structural Engineering Applications
 
 ## User preferences
 
@@ -38,7 +59,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After changing `lib/api-spec/openapi.yaml`, always run codegen: `pnpm --filter @workspace/api-spec run codegen`
+- Do NOT add `multipart/form-data` endpoints to the OpenAPI spec — Orval generates `File`/`Blob` types that conflict with server-side TS. Implement file upload routes manually in Express.
+- The Strinteg logo must be in `attached_assets/` (not `artifacts/`) for the `@assets` Vite alias to resolve it
 
 ## Pointers
 
