@@ -37,12 +37,22 @@ A sister site to strinteg.com — a dark-themed internal portal where Strinteg C
 - File uploads stored locally at `artifacts/api-server/uploads/` and served via `/api/uploads/<filename>` — no object storage needed for internal tool
 - Multipart upload endpoint (`POST /api/apps/:id/upload`) implemented in Express with formidable, outside OpenAPI codegen (avoids File/Blob TS2308 collision)
 - Apps grouped by a fixed category order in the backend — not alphabetical
-- Admin panel has no authentication (internal tool)
+- Auth: Replit-managed Clerk (invite-only). All `/api/apps/*` routes require a valid Clerk session. Users are managed via the Auth pane in Replit.
+- The home route (`/`) shows a public landing page for unauthenticated visitors. Signed-in users are redirected to `/apps`.
 
 ## Product
 
-- **Home page (`/`)**: Browse all engineering apps grouped by 6 discipline categories. Each card shows name, description, type badge, version, and a Launch (web) or Download (executable) button
-- **Admin panel (`/admin`)**: Add, edit, delete apps. Upload executable files directly. Supports both web app URLs and file uploads for executables
+- **Landing (`/`)**: Public-facing page for unauthenticated users. Explains invite-only access and has a Sign In button.
+- **App directory (`/apps`)**: Protected. Browse all engineering apps grouped by 6 discipline categories. Each card shows name, description, type badge, version, and a Launch (web) or Download (executable) button.
+- **Admin panel (`/admin`)**: Protected. Add, edit, delete apps. Upload executable files directly. Supports both web app URLs and file uploads for executables.
+- **Sign in (`/sign-in`)**: Clerk-powered sign-in page, branded to match the dark theme. Invites-only note shown.
+
+## User management (invite-only)
+
+Use the **Auth pane** in the Replit workspace toolbar to:
+- Invite users by email (they receive an invite link)
+- View and manage existing users
+- No self-registration is available from the site — only invited users can create accounts
 
 ## Categories
 

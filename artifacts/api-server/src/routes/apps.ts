@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, appsTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   CreateAppBody,
   UpdateAppBody,
@@ -9,12 +9,14 @@ import {
   UpdateAppParams,
   DeleteAppParams,
 } from "@workspace/api-zod";
-import { logger } from "../lib/logger";
+import { requireAuth } from "../middlewares/requireAuth";
 import path from "path";
 import fs from "fs";
 import { IncomingForm } from "formidable";
 
 const router = Router();
+
+router.use(requireAuth);
 
 const CATEGORY_ORDER = [
   "general",
