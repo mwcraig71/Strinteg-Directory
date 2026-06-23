@@ -25,10 +25,13 @@ A sister site to strinteg.com — a dark-themed internal portal where Strinteg C
 ## Where things live
 
 - `lib/api-spec/openapi.yaml` — OpenAPI contract (source of truth)
-- `lib/db/src/schema/apps.ts` — apps table schema
+- `lib/db/src/schema/categories.ts` — categories + subcategories tables
+- `lib/db/src/schema/apps.ts` — apps table schema (references category_id FK)
 - `artifacts/api-server/src/routes/apps.ts` — all app CRUD + file upload routes
-- `artifacts/app-portal/src/pages/Home.tsx` — public portal (grouped by category)
-- `artifacts/app-portal/src/pages/Admin.tsx` — admin panel (add/edit/delete/upload)
+- `artifacts/api-server/src/routes/categories.ts` — category/subcategory CRUD (admin writes)
+- `artifacts/app-portal/src/pages/Home.tsx` — portal grouped by category → subcategory
+- `artifacts/app-portal/src/pages/Admin.tsx` — admin panel (apps, categories, invite users tabs)
+- `artifacts/app-portal/src/components/admin/AppFormModal.tsx` — add/edit app (category + subcategory dropdowns)
 - `artifacts/app-portal/src/components/layout/Navbar.tsx` — nav with Strinteg logo
 - `attached_assets/strinteg-logo.png` — Strinteg logo (used in navbar)
 
@@ -36,7 +39,8 @@ A sister site to strinteg.com — a dark-themed internal portal where Strinteg C
 
 - File uploads stored locally at `artifacts/api-server/uploads/` and served via `/api/uploads/<filename>` — no object storage needed for internal tool
 - Multipart upload endpoint (`POST /api/apps/:id/upload`) implemented in Express with formidable, outside OpenAPI codegen (avoids File/Blob TS2308 collision)
-- Apps grouped by a fixed category order in the backend — not alphabetical
+- Categories and subcategories are stored in DB tables (dynamic), not hardcoded enums. `apps.category_id` is a FK to `categories.id`; `apps.subcategory_id` is an optional FK to `subcategories.id`.
+- `GET /api/apps/by-category` returns a hierarchical structure: `[{category, subcategoryGroups: [{subcategory, apps}], apps}]` — subcategoryGroups holds apps with a subcategory; the top-level `apps` array holds apps with no subcategory.
 - Auth: Replit-managed Clerk (invite-only). All `/api/apps/*` routes require a valid Clerk session. Users are managed via the Auth pane in Replit.
 - The home route (`/`) shows a public landing page for unauthenticated visitors. Signed-in users are redirected to `/apps`.
 
@@ -54,14 +58,9 @@ A sister site to strinteg.com — a dark-themed internal portal where Strinteg C
 - **Sending invites**: Admin signs in → goes to `/admin` → "Invite Users" tab → enters a `@strinteg.com` email → Clerk sends them an invite link. Recipients click the link, complete sign-up, and land in the portal.
 - **Adding more admins**: Set the `ADMIN_EMAILS` env var to a comma-separated list, e.g. `michael.craig@strinteg.com,jane.doe@strinteg.com`
 
-## Categories
+## Categories (seeded, now admin-managed)
 
-- General Applications
-- Bridge Inspection Applications
-- Load Rating Applications
-- Proposal Development Applications
-- Bridge Design Applications
-- General Structural Engineering Applications
+The 6 initial categories are pre-seeded in the DB. Admins can add, rename, and delete categories and subcategories from the **Categories** tab in `/admin`. Example subcategory structure: "Bridge Inspection Applications" → "Texas DOT", "NCDOT".
 
 ## User preferences
 

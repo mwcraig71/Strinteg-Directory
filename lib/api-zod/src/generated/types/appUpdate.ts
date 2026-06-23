@@ -5,14 +5,15 @@
  * Strinteg App Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { AppCategory } from './appCategory';
 import type { AppType } from './appType';
 
 export interface AppUpdate {
   /** @minLength 1 */
   name?: string;
   description?: string;
-  category?: AppCategory;
+  categoryId?: number;
+  /** @nullable */
+  subcategoryId?: number | null;
   appType?: AppType;
   url?: string;
   downloadUrl?: string;

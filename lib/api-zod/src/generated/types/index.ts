@@ -7,10 +7,15 @@
  */
 
 export * from './app';
-export * from './appCategory';
 export * from './appInput';
 export * from './appType';
 export * from './appUpdate';
-export * from './categoryGroup';
+export * from './category';
+export * from './categoryInput';
+export * from './categoryWithApps';
+export * from './categoryWithSubs';
 export * from './healthStatus';
 export * from './listAppsParams';
+export * from './subcategory';
+export * from './subcategoryGroup';
+export * from './subcategoryInput';

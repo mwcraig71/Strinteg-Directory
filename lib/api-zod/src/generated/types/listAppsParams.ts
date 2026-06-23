@@ -5,8 +5,7 @@
  * Strinteg App Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { AppCategory } from './appCategory';
 
 export type ListAppsParams = {
-category?: AppCategory;
+categoryId?: number;
 };

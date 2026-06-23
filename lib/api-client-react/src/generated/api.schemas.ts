@@ -9,18 +9,6 @@ export interface HealthStatus {
   status: string;
 }
 
-export type AppCategory = typeof AppCategory[keyof typeof AppCategory];
-
-
-export const AppCategory = {
-  general: 'general',
-  bridge_inspection: 'bridge_inspection',
-  load_rating: 'load_rating',
-  proposal_development: 'proposal_development',
-  bridge_design: 'bridge_design',
-  general_structural: 'general_structural',
-} as const;
-
 export type AppType = typeof AppType[keyof typeof AppType];
 
 
@@ -29,12 +17,49 @@ export const AppType = {
   executable: 'executable',
 } as const;
 
+export interface Category {
+  id: number;
+  name: string;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface CategoryInput {
+  /** @minLength 1 */
+  name: string;
+  sortOrder?: number;
+}
+
+export interface Subcategory {
+  id: number;
+  categoryId: number;
+  name: string;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface CategoryWithSubs {
+  id: number;
+  name: string;
+  sortOrder: number;
+  createdAt: string;
+  subcategories: Subcategory[];
+}
+
+export interface SubcategoryInput {
+  /** @minLength 1 */
+  name: string;
+  sortOrder?: number;
+}
+
 export interface App {
   id: number;
   name: string;
   /** @nullable */
   description?: string | null;
-  category: AppCategory;
+  categoryId: number;
+  /** @nullable */
+  subcategoryId?: number | null;
   appType: AppType;
   /** @nullable */
   url?: string | null;
@@ -50,7 +75,8 @@ export interface AppInput {
   /** @minLength 1 */
   name: string;
   description?: string;
-  category: AppCategory;
+  categoryId: number;
+  subcategoryId?: number;
   appType: AppType;
   url?: string;
   downloadUrl?: string;
@@ -61,19 +87,27 @@ export interface AppUpdate {
   /** @minLength 1 */
   name?: string;
   description?: string;
-  category?: AppCategory;
+  categoryId?: number;
+  /** @nullable */
+  subcategoryId?: number | null;
   appType?: AppType;
   url?: string;
   downloadUrl?: string;
   version?: string;
 }
 
-export interface CategoryGroup {
-  category: AppCategory;
+export interface SubcategoryGroup {
+  subcategory: Subcategory;
+  apps: App[];
+}
+
+export interface CategoryWithApps {
+  category: Category;
+  subcategoryGroups: SubcategoryGroup[];
   apps: App[];
 }
 
 export type ListAppsParams = {
-category?: AppCategory;
+categoryId?: number;
 };
 

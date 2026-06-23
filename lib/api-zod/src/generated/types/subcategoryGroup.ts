@@ -6,9 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { App } from './app';
-import type { AppCategory } from './appCategory';
+import type { Subcategory } from './subcategory';
 
-export interface CategoryGroup {
-  category: AppCategory;
+export interface SubcategoryGroup {
+  subcategory: Subcategory;
   apps: App[];
 }

@@ -20,14 +20,15 @@ export const HealthCheckResponse = zod.object({
  * @summary List all applications, optionally filtered by category
  */
 export const ListAppsQueryParams = zod.object({
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']).optional()
+  "categoryId": zod.coerce.number().optional()
 })
 
 export const ListAppsResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "description": zod.string().nullish(),
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']),
+  "categoryId": zod.number(),
+  "subcategoryId": zod.number().nullish(),
   "appType": zod.enum(['web', 'executable']),
   "url": zod.string().nullish(),
   "downloadUrl": zod.string().nullish(),
@@ -47,7 +48,8 @@ export const ListAppsResponse = zod.array(ListAppsResponseItem)
 export const CreateAppBody = zod.object({
   "name": zod.string().min(1),
   "description": zod.string().optional(),
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']),
+  "categoryId": zod.number(),
+  "subcategoryId": zod.number().optional(),
   "appType": zod.enum(['web', 'executable']),
   "url": zod.string().optional(),
   "downloadUrl": zod.string().optional(),
@@ -56,15 +58,43 @@ export const CreateAppBody = zod.object({
 
 
 /**
- * @summary Get all apps grouped by category
+ * @summary Get all apps grouped by category and subcategory
  */
 export const ListAppsByCategoryResponseItem = zod.object({
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']),
+  "category": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.coerce.date()
+}),
+  "subcategoryGroups": zod.array(zod.object({
+  "subcategory": zod.object({
+  "id": zod.number(),
+  "categoryId": zod.number(),
+  "name": zod.string(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.coerce.date()
+}),
   "apps": zod.array(zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "description": zod.string().nullish(),
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']),
+  "categoryId": zod.number(),
+  "subcategoryId": zod.number().nullish(),
+  "appType": zod.enum(['web', 'executable']),
+  "url": zod.string().nullish(),
+  "downloadUrl": zod.string().nullish(),
+  "version": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})),
+  "apps": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "subcategoryId": zod.number().nullish(),
   "appType": zod.enum(['web', 'executable']),
   "url": zod.string().nullish(),
   "downloadUrl": zod.string().nullish(),
@@ -87,7 +117,8 @@ export const GetAppResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "description": zod.string().nullish(),
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']),
+  "categoryId": zod.number(),
+  "subcategoryId": zod.number().nullish(),
   "appType": zod.enum(['web', 'executable']),
   "url": zod.string().nullish(),
   "downloadUrl": zod.string().nullish(),
@@ -110,7 +141,8 @@ export const UpdateAppParams = zod.object({
 export const UpdateAppBody = zod.object({
   "name": zod.string().min(1).optional(),
   "description": zod.string().optional(),
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']).optional(),
+  "categoryId": zod.number().optional(),
+  "subcategoryId": zod.number().nullish(),
   "appType": zod.enum(['web', 'executable']).optional(),
   "url": zod.string().optional(),
   "downloadUrl": zod.string().optional(),
@@ -121,7 +153,8 @@ export const UpdateAppResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "description": zod.string().nullish(),
-  "category": zod.enum(['general', 'bridge_inspection', 'load_rating', 'proposal_development', 'bridge_design', 'general_structural']),
+  "categoryId": zod.number(),
+  "subcategoryId": zod.number().nullish(),
   "appType": zod.enum(['web', 'executable']),
   "url": zod.string().nullish(),
   "downloadUrl": zod.string().nullish(),
@@ -135,6 +168,116 @@ export const UpdateAppResponse = zod.object({
  * @summary Delete an application entry
  */
 export const DeleteAppParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary List all categories with their subcategories
+ */
+export const ListCategoriesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "subcategories": zod.array(zod.object({
+  "id": zod.number(),
+  "categoryId": zod.number(),
+  "name": zod.string(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+})
+export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
+
+
+/**
+ * @summary Create a new category (admin only)
+ */
+
+
+
+export const CreateCategoryBody = zod.object({
+  "name": zod.string().min(1),
+  "sortOrder": zod.number().optional()
+})
+
+
+/**
+ * @summary Update a category (admin only)
+ */
+export const UpdateCategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdateCategoryBody = zod.object({
+  "name": zod.string().min(1),
+  "sortOrder": zod.number().optional()
+})
+
+export const UpdateCategoryResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a category (admin only)
+ */
+export const DeleteCategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Create a subcategory within a category (admin only)
+ */
+export const CreateSubcategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const CreateSubcategoryBody = zod.object({
+  "name": zod.string().min(1),
+  "sortOrder": zod.number().optional()
+})
+
+
+/**
+ * @summary Update a subcategory (admin only)
+ */
+export const UpdateSubcategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdateSubcategoryBody = zod.object({
+  "name": zod.string().min(1),
+  "sortOrder": zod.number().optional()
+})
+
+export const UpdateSubcategoryResponse = zod.object({
+  "id": zod.number(),
+  "categoryId": zod.number(),
+  "name": zod.string(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a subcategory (admin only)
+ */
+export const DeleteSubcategoryParams = zod.object({
   "id": zod.coerce.number()
 })
 

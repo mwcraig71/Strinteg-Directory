@@ -1,15 +1,7 @@
-import { pgTable, serial, text, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, pgEnum, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-
-export const appCategoryEnum = pgEnum("app_category", [
-  "general",
-  "bridge_inspection",
-  "load_rating",
-  "proposal_development",
-  "bridge_design",
-  "general_structural",
-]);
+import { categoriesTable, subcategoriesTable } from "./categories";
 
 export const appTypeEnum = pgEnum("app_type", ["web", "executable"]);
 
@@ -17,7 +9,11 @@ export const appsTable = pgTable("apps", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  category: appCategoryEnum("category").notNull(),
+  categoryId: integer("category_id")
+    .notNull()
+    .references(() => categoriesTable.id),
+  subcategoryId: integer("subcategory_id")
+    .references(() => subcategoriesTable.id),
   appType: appTypeEnum("app_type").notNull(),
   url: text("url"),
   downloadUrl: text("download_url"),

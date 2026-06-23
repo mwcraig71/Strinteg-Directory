@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, appsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, appsTable, categoriesTable, subcategoriesTable } from "@workspace/db";
+import { eq, asc } from "drizzle-orm";
 import {
   CreateAppBody,
   UpdateAppBody,
@@ -17,15 +17,6 @@ import { IncomingForm } from "formidable";
 const router = Router();
 
 router.use(requireStrintegEmail);
-
-const CATEGORY_ORDER = [
-  "general",
-  "bridge_inspection",
-  "load_rating",
-  "proposal_development",
-  "bridge_design",
-  "general_structural",
-] as const;
 
 const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"))
   ? path.resolve(process.cwd(), "../..")
@@ -46,13 +37,14 @@ router.get("/apps", async (req, res) => {
     }
 
     let apps;
-    if (query.data.category) {
+    if (query.data.categoryId) {
       apps = await db
         .select()
         .from(appsTable)
-        .where(eq(appsTable.category, query.data.category as any));
+        .where(eq(appsTable.categoryId, query.data.categoryId))
+        .orderBy(asc(appsTable.name));
     } else {
-      apps = await db.select().from(appsTable).orderBy(appsTable.name);
+      apps = await db.select().from(appsTable).orderBy(asc(appsTable.name));
     }
 
     res.json(apps);
@@ -64,14 +56,33 @@ router.get("/apps", async (req, res) => {
 
 router.get("/apps/by-category", async (req, res) => {
   try {
-    const apps = await db.select().from(appsTable).orderBy(appsTable.name);
+    const categories = await db
+      .select()
+      .from(categoriesTable)
+      .orderBy(asc(categoriesTable.sortOrder), asc(categoriesTable.name));
 
-    const grouped = CATEGORY_ORDER.map((category) => ({
-      category,
-      apps: apps.filter((a) => a.category === category),
-    }));
+    const subcategories = await db
+      .select()
+      .from(subcategoriesTable)
+      .orderBy(asc(subcategoriesTable.sortOrder), asc(subcategoriesTable.name));
 
-    res.json(grouped);
+    const apps = await db.select().from(appsTable).orderBy(asc(appsTable.name));
+
+    const result = categories.map((cat) => {
+      const catApps = apps.filter((a) => a.categoryId === cat.id);
+      const catSubs = subcategories.filter((s) => s.categoryId === cat.id);
+
+      return {
+        category: cat,
+        subcategoryGroups: catSubs.map((sub) => ({
+          subcategory: sub,
+          apps: catApps.filter((a) => a.subcategoryId === sub.id),
+        })),
+        apps: catApps.filter((a) => a.subcategoryId === null),
+      };
+    });
+
+    res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to list apps by category");
     res.status(500).json({ error: "Internal server error" });
