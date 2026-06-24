@@ -76,7 +76,8 @@ export interface AppInput {
   name: string;
   description?: string;
   categoryId: number;
-  subcategoryId?: number;
+  /** @nullable */
+  subcategoryId?: number | null;
   appType: AppType;
   url?: string;
   downloadUrl?: string;

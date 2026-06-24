@@ -411,7 +411,7 @@ components:
         categoryId:
           type: integer
         subcategoryId:
-          type: integer
+          type: ["integer", "null"]
         appType:
           $ref: "#/components/schemas/AppType"
         url:

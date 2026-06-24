@@ -49,7 +49,7 @@ export const CreateAppBody = zod.object({
   "name": zod.string().min(1),
   "description": zod.string().optional(),
   "categoryId": zod.number(),
-  "subcategoryId": zod.number().optional(),
+  "subcategoryId": zod.number().nullish(),
   "appType": zod.enum(['web', 'executable']),
   "url": zod.string().optional(),
   "downloadUrl": zod.string().optional(),
