@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { Upload, X, FileArchive } from "lucide-react";
 import {
   useCreateApp,
   useUpdateApp,
@@ -28,7 +29,6 @@ const formSchema = z.object({
   subcategoryId: z.number().optional(),
   appType: z.nativeEnum(AppType),
   url: z.string().url("Must be a valid URL").optional().or(z.literal("")),
-  downloadUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   version: z.string().optional(),
 });
 
@@ -46,6 +46,10 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
   const queryClient = useQueryClient();
   const { data: categoriesData } = useListCategories();
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -55,12 +59,28 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
       subcategoryId: app?.subcategoryId ?? undefined,
       appType: (app?.appType as AppType) || AppType.web,
       url: app?.url || "",
-      downloadUrl: app?.downloadUrl || "",
       version: app?.version || "",
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        name: app?.name || "",
+        description: app?.description || "",
+        categoryId: app?.categoryId ?? undefined,
+        subcategoryId: app?.subcategoryId ?? undefined,
+        appType: (app?.appType as AppType) || AppType.web,
+        url: app?.url || "",
+        version: app?.version || "",
+      });
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }, [open, app]);
+
   const selectedCategoryId = form.watch("categoryId");
+  const selectedType = form.watch("appType");
 
   const selectedCategory: CategoryWithSubs | undefined = categoriesData?.find(
     (c) => c.id === selectedCategoryId,
@@ -78,16 +98,37 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
   const createApp = useCreateApp();
   const updateApp = useUpdateApp();
 
-  const isPending = createApp.isPending || updateApp.isPending;
+  const isPending = createApp.isPending || updateApp.isPending || isUploading;
+
+  async function uploadFile(appId: number): Promise<boolean> {
+    if (!selectedFile) return true;
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      const res = await fetch(`/api/apps/${appId}/upload`, {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      return true;
+    } catch {
+      toast({ title: "App saved but file upload failed. Try uploading again.", variant: "destructive" });
+      return false;
+    } finally {
+      setIsUploading(false);
+    }
+  }
 
   function onSubmit(values: FormValues) {
     const data = {
-      ...values,
-      url: values.url || undefined,
-      downloadUrl: values.downloadUrl || undefined,
+      name: values.name,
       description: values.description || undefined,
-      version: values.version || undefined,
+      categoryId: values.categoryId,
       subcategoryId: values.subcategoryId ?? null,
+      appType: values.appType,
+      url: values.appType === "web" ? (values.url || undefined) : undefined,
+      version: values.version || undefined,
     };
 
     const invalidate = () => {
@@ -97,7 +138,8 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
 
     if (isEditing) {
       updateApp.mutate({ id: app.id, data }, {
-        onSuccess: () => {
+        onSuccess: async () => {
+          await uploadFile(app.id);
           invalidate();
           toast({ title: "App updated successfully" });
           onOpenChange(false);
@@ -108,7 +150,8 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
       });
     } else {
       createApp.mutate({ data } as any, {
-        onSuccess: () => {
+        onSuccess: async (created) => {
+          await uploadFile(created.id);
           invalidate();
           toast({ title: "App created successfully" });
           onOpenChange(false);
@@ -120,7 +163,7 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
     }
   }
 
-  const selectedType = form.watch("appType");
+  const currentFileName = app?.downloadUrl?.split("/").pop();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -203,7 +246,7 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-type">
                           <SelectValue placeholder="Select type" />
@@ -273,24 +316,64 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
             )}
 
             {selectedType === "executable" && (
-              <FormField
-                control={form.control}
-                name="downloadUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Download URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://..."
-                        {...field}
-                        value={field.value || ""}
-                        data-testid="input-download-url"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <FormItem>
+                <FormLabel>
+                  Executable File
+                  <span className="text-muted-foreground font-normal ml-1">(zip recommended)</span>
+                </FormLabel>
+                <div className="space-y-2">
+                  {currentFileName && !selectedFile && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/30 rounded-md px-3 py-2">
+                      <FileArchive className="w-4 h-4 shrink-0" />
+                      <span className="truncate">Current: {currentFileName}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".zip,.exe,.msi,.dmg,.pkg,.tar,.gz,.7z"
+                      className="hidden"
+                      id="file-upload-input"
+                      data-testid="input-file"
+                      onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full justify-start gap-2 text-left font-normal"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload className="w-4 h-4 shrink-0" />
+                      <span className="truncate">
+                        {selectedFile
+                          ? selectedFile.name
+                          : currentFileName
+                            ? "Replace file…"
+                            : "Choose file…"}
+                      </span>
+                    </Button>
+                    {selectedFile && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setSelectedFile(null);
+                          if (fileInputRef.current) fileInputRef.current.value = "";
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
+                  {selectedFile && (
+                    <p className="text-xs text-muted-foreground">
+                      {(selectedFile.size / 1024 / 1024).toFixed(1)} MB selected
+                    </p>
+                  )}
+                </div>
+              </FormItem>
             )}
 
             <FormField
@@ -317,7 +400,11 @@ export function AppFormModal({ open, onOpenChange, app }: AppFormModalProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending} data-testid="btn-submit-app">
-                {isEditing ? "Save Changes" : "Create App"}
+                {isUploading
+                  ? "Uploading…"
+                  : isPending
+                    ? (isEditing ? "Saving…" : "Creating…")
+                    : (isEditing ? "Save Changes" : "Create App")}
               </Button>
             </div>
           </form>
