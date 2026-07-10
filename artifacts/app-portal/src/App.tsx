@@ -124,7 +124,7 @@ function SignUpPage() {
  *  Shows a loading state, then either the children or an access-denied screen. */
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { signOut } = useClerk();
-  const { data, error, isLoading } = useMe();
+  const { data, error, isLoading, refetch, isRefetching } = useMe();
 
   if (isLoading) {
     return (
@@ -134,7 +134,8 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (error?.status === 403 || (!isLoading && !data)) {
+  // Only a 403 means the account's email domain was actually rejected.
+  if (error?.status === 403) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-4 text-center">
         <div className="space-y-2">
@@ -150,6 +151,36 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
         >
           Sign out
         </button>
+      </div>
+    );
+  }
+
+  // Any other failure (expired session token, server error, network blip) is
+  // transient — offer a retry instead of a misleading domain-denial message.
+  if (error || !data) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-4 text-center">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold text-foreground">Something went wrong</h1>
+          <p className="text-muted-foreground max-w-sm">
+            We couldn&apos;t verify your access just now. This is usually temporary — please try again.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <button
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="rounded bg-[#F7BE68] px-4 py-2 text-sm font-semibold text-[#1a1820] hover:bg-[#f9cd85] transition-colors disabled:opacity-60"
+          >
+            {isRefetching ? "Retrying…" : "Try again"}
+          </button>
+          <button
+            onClick={() => signOut({ redirectUrl: "/" })}
+            className="rounded border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
     );
   }
