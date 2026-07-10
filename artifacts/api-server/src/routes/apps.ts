@@ -246,6 +246,20 @@ router.post("/apps/:id/upload", async (req, res) => {
         .set({ downloadUrl, updatedAt: new Date() })
         .where(eq(appsTable.id, id));
 
+      // Remove the previously uploaded file (if any) so replaced uploads
+      // don't accumulate on disk indefinitely.
+      if (existing.downloadUrl?.startsWith("/api/uploads/")) {
+        const oldName = path.basename(existing.downloadUrl);
+        const oldPath = path.join(uploadsDir, oldName);
+        if (oldPath !== destPath && fs.existsSync(oldPath)) {
+          fs.unlink(oldPath, (unlinkErr) => {
+            if (unlinkErr) {
+              req.log.warn({ err: unlinkErr, oldPath }, "Failed to delete replaced upload");
+            }
+          });
+        }
+      }
+
       res.json({ downloadUrl });
     });
   } catch (err) {
